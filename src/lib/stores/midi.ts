@@ -1,5 +1,6 @@
 import { writable } from 'svelte/store';
 import { WebMidi } from 'webmidi';
+import { browser } from '$app/environment';
 
 function createSmoothedStore(initial = 0) {
     let value = initial;
@@ -60,5 +61,7 @@ async function enableMidi() {
         
     });
 }
-enableMidi();
+// WebMidi relies on navigator.requestMIDIAccess, which doesn't exist during
+// SSR - only bootstrap it in the browser.
+if (browser) enableMidi();
 

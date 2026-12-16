@@ -5,6 +5,7 @@ import { moments, features } from './circuit';
 import { WebMidi } from 'webmidi';
 import { level } from './midi';
 import { persisted } from './persisted';
+import { browser } from '$app/environment';
 
 // TODO: generate as they're needed rather than all at once
 const walkers = <Array<(speed: number) => number>>[];
@@ -64,7 +65,9 @@ async function mapToMidi() {
         })
     });
 }
-mapToMidi();
+// WebMidi relies on navigator.requestMIDIAccess, which doesn't exist during
+// SSR - only bootstrap it in the browser.
+if (browser) mapToMidi();
 
 // Segments track the number of basis states directly (2^qubitCount) - one
 // wedge per state keeps the mirrored layout matched to what's actually being

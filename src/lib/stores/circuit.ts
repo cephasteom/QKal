@@ -7,6 +7,7 @@ import { computeQuantumFeatures, type QuantumFeatures } from '$lib/utils/feature
 import QuantumCircuit from 'quantum-circuit/dist/quantum-circuit.min.js';
 import { presets, type Preset } from './presets';
 import { WebMidi } from 'webmidi';
+import { browser } from '$app/environment';
 
 export const circuit = new QuantumCircuit();
 
@@ -68,7 +69,9 @@ async function mapToMidi() {
         })
     });
 }
-mapToMidi();
+// WebMidi relies on navigator.requestMIDIAccess, which doesn't exist during
+// SSR - only bootstrap it in the browser.
+if (browser) mapToMidi();
 
 // Bloch vectors, mean Bloch length, and participation ratio - see
 // src/lib/utils/features.ts and QKAL_PLAN.md step 3. Computed from the
