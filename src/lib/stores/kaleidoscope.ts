@@ -4,6 +4,7 @@ import { writable, derived, get } from 'svelte/store';
 import { moments, features } from './circuit';
 import { WebMidi } from 'webmidi';
 import { level } from './midi';
+import { audioLevel, startAudioInput, stopAudioInput } from './audio';
 import { persisted } from './persisted';
 import { browser } from '$app/environment';
 
@@ -42,6 +43,10 @@ export const size = persisted<number>('qkal:size', 800);
 // blurAmount below.
 export const blur = persisted<number>('qkal:blur', 0);
 export const midiInput = persisted<number>('qkal:midiInput', 0);
+// Same role as midiInput above, but scales `audioLevel` (default mic volume,
+// see audio.ts) instead of MIDI note velocity. Lazily starts/stops capture
+// below rather than requesting mic access unconditionally like WebMidi.
+export const audioInput = persisted<number>('qkal:audioInput', 0);
 export const isPlaying = writable<boolean>(true);
 export const webcamOpacity = persisted<number>('qkal:webcamOpacity', 0);
 export const showControls = writable<boolean>(false);
@@ -68,6 +73,15 @@ async function mapToMidi() {
 // WebMidi relies on navigator.requestMIDIAccess, which doesn't exist during
 // SSR - only bootstrap it in the browser.
 if (browser) mapToMidi();
+
+// Unlike WebMidi above, mic access is only requested once the slider is
+// actually raised above 0, and released again when it's brought back to 0.
+if (browser) {
+    audioInput.subscribe(($audioInput) => {
+        if ($audioInput > 0) startAudioInput();
+        else stopAudioInput();
+    });
+}
 
 // Segments track the number of basis states directly (2^qubitCount) - one
 // wedge per state keeps the mirrored layout matched to what's actually being
@@ -205,8 +219,8 @@ export const elementSizeAmount = derived(
 // see above), so it alone is enough to drive this every frame too - no need
 // to also list `t` here.
 export const objects = derived(
-    [quantumTraits, elementSizeAmount, size, speed, strokeOpacity, fillOpacity, midiInput, segments],
-    ([$quantumTraits, $elementSizeAmount, $size, $speed, $strokeOpacity, $fillOpacity, $midiInput, $segments]) => {
+    [quantumTraits, elementSizeAmount, size, speed, strokeOpacity, fillOpacity, midiInput, audioInput, segments],
+    ([$quantumTraits, $elementSizeAmount, $size, $speed, $strokeOpacity, $fillOpacity, $midiInput, $audioInput, $segments]) => {
         // Basis states are laid out on the hypercube lattice rather than
         // scattered by noise - real adjacency, not a decorative arrangement.
         // See QKAL_MATERIALS_PLAN.md phase 1. The walkers below only add a
@@ -223,7 +237,7 @@ export const objects = derived(
             y: cy + unitLayout[i * 2 + 1] * layoutRadius + (getWalker((i * 10) + 1)($speed) - 0.5) * jitter,
             fill: { r, g, b, a: $fillOpacity + (getWalker((i * 10) + 2)($speed) * (phase * 0.001)) },
             stroke: { r, g, b, a: ($strokeOpacity + getWalker((i * 10) + 3)($speed) * probability) },
-            size: (getWalker((i * 10) + 4)($speed)/2 + .5) * $elementSizeAmount * (1 + ($midiInput * get(level) * 2)),
+            size: (getWalker((i * 10) + 4)($speed)/2 + .5) * $elementSizeAmount * (1 + ($midiInput * get(level) * 2) + ($audioInput * get(audioLevel) * 2)),
             curve: 1,
             rot: (getWalker((i * 10) + 5)($speed) * Math.PI * 2) * (probability + 0.25),
             shape,

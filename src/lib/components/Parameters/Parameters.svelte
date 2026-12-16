@@ -8,6 +8,7 @@
         showControls,
         blur,
         midiInput,
+        audioInput,
         size,
         webcamOpacity
     } from "$lib/stores/kaleidoscope";
@@ -58,6 +59,11 @@
             <label for="midiInput">Midi Input</label>
             <input class="track" type="range" id="midiInput" bind:value={$midiInput} min="0" max="1" step="0.01"/>
             <output for="midiInput">{$midiInput.toFixed(2)}</output>
+        </div>
+        <div class="parameter">
+            <label for="audioInput">Audio Input</label>
+            <input class="track" type="range" id="audioInput" bind:value={$audioInput} min="0" max="1" step="0.01"/>
+            <output for="audioInput">{$audioInput.toFixed(2)}</output>
         </div>
         <div class="parameter">
             <label for="webcamOpacity">Webcam</label>
